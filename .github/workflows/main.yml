@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      app_id:
+        description: 'App ID (e.g. com.framer.framestudio)'
+        required: false
+        default: 'com.framestudio.app'
 
 jobs:
   build:
@@ -13,6 +18,16 @@ jobs:
 
       - name: Unzip project
         run: unzip -oq framestudio-android.zip
+
+      - name: Change app ID
+        env:
+          APP_ID: ${{ inputs.app_id || 'com.framestudio.app' }}
+        run: |
+          if ! [[ "$APP_ID" =~ ^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$ ]]; then
+            echo "Invalid app ID: $APP_ID"; exit 1
+          fi
+          sed -i "s/applicationId = \"[^\"]*\"/applicationId = \"$APP_ID\"/" android/app/build.gradle.kts
+          grep 'applicationId' android/app/build.gradle.kts
 
       - uses: actions/setup-java@v4
         with:
@@ -32,3 +47,4 @@ jobs:
           name: FrameStudio-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          
